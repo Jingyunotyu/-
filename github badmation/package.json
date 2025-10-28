@@ -1,0 +1,21 @@
+{
+  "name": "badminton-matcher",
+  "version": "1.0.1",
+  "description": "羽毛球双打比赛管理工具",
+  "main": "index.html",
+  "scripts": {
+    "dev": "http-server -p 3000",
+    "build": "echo '构建静态网站'",
+    "start": "http-server -p 8000"
+  },
+  "keywords": ["badminton", "tournament", "doubles", "sports", "management"],
+  "author": "User",
+  "license": "MIT",
+  "devDependencies": {
+    "http-server": "^14.1.1"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "type": "module"
+}

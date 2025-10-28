@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1E40AF">
+    <title>羽毛球双打比赛管理工具</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- 自定义配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1E40AF',
+                        secondary: '#3B82F6',
+                        accent: '#BFDBFE',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        danger: '#EF4444',
+                        light: '#F3F4F6',
+                        dark: '#1F2937'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <!-- 自定义工具类 -->
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            }
+            .transition-all-300 {
+                transition: all 300ms ease-in-out;
+            }
+            .text-shadow {
+                text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            }
+        }
+    </style>
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: #F9FAFB;
+            -webkit-tap-highlight-color: transparent;
+            /* 修复iOS滚动问题 */
+            -webkit-overflow-scrolling: touch;
+        }
+        .tab-active {
+            @apply border-b-2 border-primary text-primary font-semibold;
+        }
+        .btn-hover {
+            @apply transition-all duration-300 hover:shadow-lg transform hover:-translate-y-0.5;
+        }
+        .input-focus {
+            @apply focus:ring-2 focus:ring-primary/30 focus:border-primary;
+        }
+        /* 自定义动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        /* 手机友好的按钮样式 */
+        @media (max-width: 767px) {
+            button {
+                min-height: 44px; /* 符合iOS人体工程学标准 */
+                font-size: 16px; /* 防止iOS缩放 */
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+            input {
+                min-height: 44px;
+                font-size: 16px;
+            }
+            .text-sm {
+                font-size: 14px;
+            }
+            .text-base {
+                font-size: 16px;
+            }
+            /* 修复标签页在手机上的滚动 */
+            .scrollbar-hide {
+                -ms-overflow-style: none;
+                scrollbar-width: none;
+            }
+            .scrollbar-hide::-webkit-scrollbar {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- 头部导航 -->
+    <header class="bg-primary text-white shadow-md">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fa fa-table-tennis text-2xl"></i>
+                <h1 class="text-xl md:text-2xl font-bold">羽毛球双打比赛管理工具</h1>
+            </div>
+            <div class="hidden md:flex items-center space-x-4">
+                <button id="save-btn" class="bg-white text-primary px-4 py-2 rounded-lg flex items-center space-x-1 btn-hover">
+                    <i class="fa fa-save"></i>
+                    <span>保存数据</span>
+                </button>
+                <button id="reset-btn" class="bg-danger text-white px-4 py-2 rounded-lg flex items-center space-x-1 btn-hover">
+                    <i class="fa fa-refresh"></i>
+                    <span>重置数据</span>
+                </button>
+            </div>
+            <div class="md:hidden">
+                <button id="mobile-menu-btn" class="text-white text-xl">
+                    <i class="fa fa-bars"></i>
+                </button>
+            </div>
+        </div>
+        <!-- 移动端菜单 -->
+        <div id="mobile-menu" class="hidden bg-primary/95 backdrop-blur-sm md:hidden">
+            <div class="container mx-auto px-4 py-2 flex flex-col space-y-3">
+                <button id="mobile-save-btn" class="bg-white text-primary px-4 py-2 rounded-lg flex items-center justify-center space-x-1 btn-hover">
+                    <i class="fa fa-save"></i>
+                    <span>保存数据</span>
+                </button>
+                <button id="mobile-reset-btn" class="bg-danger text-white px-4 py-2 rounded-lg flex items-center justify-center space-x-1 btn-hover">
+                    <i class="fa fa-refresh"></i>
+                    <span>重置数据</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 py-6">
+        <!-- 阶段切换标签 -->
+        <div class="mb-8">
+            <div class="flex overflow-x-auto border-b border-gray-200 scrollbar-hide">
+                <button id="stage1-tab" class="tab-active px-4 py-3 text-sm font-medium text-gray-700 whitespace-nowrap" data-stage="1">
+                    第一阶段：分组管理
+                </button>
+                <button id="stage2-tab" class="px-4 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 whitespace-nowrap" data-stage="2">
+                    第二阶段：循环赛管理
+                </button>
+                <button id="stage3-tab" class="px-4 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 whitespace-nowrap" data-stage="3">
+                    第三阶段：排名赛管理
+                </button>
+            </div>
+        </div>
+
+        <!-- 第一阶段：分组管理与抽签配对系统 -->
+        <div id="stage1-content" class="stage-content animate-fade-in">
+            <div class="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-6">
+                <h2 class="text-xl font-bold text-dark mb-4 flex items-center">
+                    <i class="fa fa-users text-primary mr-2"></i>
+                    参赛队伍分组
+                </h2>
+                
+                <!-- 分组显示 -->
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-6">
+                    <!-- A组 -->
+                    <div class="bg-light rounded-lg p-4">
+                        <h3 class="text-lg font-semibold text-primary mb-3">A组</h3>
+                        
+                        <!-- A组上半区 -->
+                        <div class="mb-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="font-medium text-dark">上半区 (5人)</h4>
+                                <button class="add-member-btn bg-primary/10 text-primary px-2 py-1 rounded text-sm flex items-center space-x-1" data-group="A" data-zone="upper">
+                                    <i class="fa fa-plus"></i>
+                                    <span>添加</span>
+                                </button>
+                            </div>
+                            <div id="A-upper" class="member-list border border-gray-200 rounded-lg p-2 min-h-[120px]">
+                                <!-- 成员将在这里动态显示 -->
+                            </div>
+                        </div>
+                        
+                        <!-- A组下半区 -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="font-medium text-dark">下半区 (5人)</h4>
+                                <button class="add-member-btn bg-primary/10 text-primary px-2 py-1 rounded text-sm flex items-center space-x-1" data-group="A" data-zone="lower">
+                                    <i class="fa fa-plus"></i>
+                                    <span>添加</span>
+                                </button>
+                            </div>
+                            <div id="A-lower" class="member-list border border-gray-200 rounded-lg p-2 min-h-[120px]">
+                                <!-- 成员将在这里动态显示 -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- B组 -->
+                    <div class="bg-light rounded-lg p-4">
+                        <h3 class="text-lg font-semibold text-secondary mb-3">B组</h3>
+                        
+                        <!-- B组上半区 -->
+                        <div class="mb-4">
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="font-medium text-dark">上半区 (5人)</h4>
+                                <button class="add-member-btn bg-secondary/10 text-secondary px-2 py-1 rounded text-sm flex items-center space-x-1" data-group="B" data-zone="upper">
+                                    <i class="fa fa-plus"></i>
+                                    <span>添加</span>
+                                </button>
+                            </div>
+                            <div id="B-upper" class="member-list border border-gray-200 rounded-lg p-2 min-h-[120px]">
+                                <!-- 成员将在这里动态显示 -->
+                            </div>
+                        </div>
+                        
+                        <!-- B组下半区 -->
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <h4 class="font-medium text-dark">下半区 (5人)</h4>
+                                <button class="add-member-btn bg-secondary/10 text-secondary px-2 py-1 rounded text-sm flex items-center space-x-1" data-group="B" data-zone="lower">
+                                    <i class="fa fa-plus"></i>
+                                    <span>添加</span>
+                                </button>
+                            </div>
+                            <div id="B-lower" class="member-list border border-gray-200 rounded-lg p-2 min-h-[120px]">
+                                <!-- 成员将在这里动态显示 -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 快捷操作 -->
+                <div class="mt-6 flex flex-col md:flex-row gap-4">
+                    <button id="auto-fill-btn" class="bg-success text-white px-4 py-2 rounded-lg flex items-center justify-center space-x-2 btn-hover">
+                        <i class="fa fa-magic"></i>
+                        <span>自动填充示例数据</span>
+                    </button>
+                    <button id="random-draw-btn" class="bg-warning text-white px-4 py-2 rounded-lg flex items-center justify-center space-x-2 btn-hover">
+                        <i class="fa fa-random"></i>
+                        <span>抽签配对</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 抽签结果显示 -->
+            <div id="draw-results" class="bg-white rounded-xl shadow-lg p-4 md:p-6 hidden">
+                <h2 class="text-xl font-bold text-dark mb-4 flex items-center">
+                    <i class="fa fa-handshake-o text-primary mr-2"></i>
+                    抽签配对结果
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 战队1 -->
+                    <div class="bg-accent/30 rounded-lg p-4">
+                        <h3 class="text-lg font-semibold text-primary mb-3">战队1 (A组上半区 + B组下半区)</h3>
+                        <div id="team1-results" class="team-results space-y-2">
+                            <!-- 配对结果将在这里动态显示 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 战队2 -->
+                    <div class="bg-accent/30 rounded-lg p-4">
+                        <h3 class="text-lg font-semibold text-secondary mb-3">战队2 (A组下半区 + B组上半区)</h3>
+                        <div id="team2-results" class="team-results space-y-2">
+                            <!-- 配对结果将在这里动态显示 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6">
+                    <button id="proceed-to-stage2-btn" class="bg-primary text-white px-6 py-3 rounded-lg flex items-center justify-center space-x-2 btn-hover w-full md:w-auto">
+                        <i class="fa fa-arrow-right"></i>
+                        <span>进入第二阶段：循环赛</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第二阶段：组内循环赛管理系统 -->
+        <div id="stage2-content" class="stage-content hidden">
+            <div class="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-6">
+                <h2 class="text-xl font-bold text-dark mb-4 flex items-center">
+                    <i class="fa fa-trophy text-primary mr-2"></i>
+                    循环赛管理
+                </h2>
+                
+                <!-- 战队切换 -->
+                <div class="flex border-b border-gray-200 mb-4">
+                    <button class="team-tab-active px-4 py-2 font-medium text-primary" data-team="1">战队1</button>
+                    <button class="px-4 py-2 font-medium text-gray-500 hover:text-primary" data-team="2">战队2</button>
+                </div>
+                
+                <!-- 战队1循环赛内容 -->
+                <div id="team1-round-robin" class="team-round-robin">
+                    <h3 class="text-lg font-semibold mb-3">战队1循环赛</h3>
+                    
+                    <!-- 循环赛对阵表 -->
+                    <div id="team1-matches" class="matches-container space-y-4">
+                        <!-- 对阵将在这里动态显示 -->
+                    </div>
+                    
+                    <!-- 排名结果 -->
+                    <div class="mt-6" id="team1-standings-container" style="display: none;">
+                        <h4 class="font-semibold text-dark mb-2">战队1排名结果</h4>
+                        <div id="team1-standings" class="standings-table border border-gray-200 rounded-lg overflow-hidden">
+                            <!-- 排名将在这里动态显示 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 战队2循环赛内容 -->
+                <div id="team2-round-robin" class="team-round-robin hidden">
+                    <h3 class="text-lg font-semibold mb-3">战队2循环赛</h3>
+                    
+                    <!-- 循环赛对阵表 -->
+                    <div id="team2-matches" class="matches-container space-y-4">
+                        <!-- 对阵将在这里动态显示 -->
+                    </div>
+                    
+                    <!-- 排名结果 -->
+                    <div class="mt-6" id="team2-standings-container" style="display: none;">
+                        <h4 class="font-semibold text-dark mb-2">战队2排名结果</h4>
+                        <div id="team2-standings" class="standings-table border border-gray-200 rounded-lg overflow-hidden">
+                            <!-- 排名将在这里动态显示 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 生成循环赛对阵 -->
+                <div class="mt-6 flex justify-between">
+                    <button id="generate-matches-btn" class="bg-success text-white px-4 py-2 rounded-lg flex items-center space-x-2 btn-hover">
+                        <i class="fa fa-calendar"></i>
+                        <span>生成循环赛对阵</span>
+                    </button>
+                    <button id="calculate-standings-btn" class="bg-warning text-white px-4 py-2 rounded-lg flex items-center space-x-2 btn-hover">
+                        <i class="fa fa-calculator"></i>
+                        <span>计算排名</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 循环赛结果概览 -->
+            <div id="round-robin-summary" class="bg-white rounded-xl shadow-lg p-4 md:p-6 hidden">
+                <h2 class="text-xl font-bold text-dark mb-4 flex items-center">
+                    <i class="fa fa-bar-chart text-primary mr-2"></i>
+                    循环赛结果概览
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- 战队1排名 -->
+                    <div>
+                        <h3 class="text-lg font-semibold text-primary mb-3">战队1最终排名</h3>
+                        <div id="summary-team1-standings" class="standings-summary border border-gray-200 rounded-lg p-3">
+                            <!-- 排名将在这里动态显示 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 战队2排名 -->
+                    <div>
+                        <h3 class="text-lg font-semibold text-secondary mb-3">战队2最终排名</h3>
+                        <div id="summary-team2-standings" class="standings-summary border border-gray-200 rounded-lg p-3">
+                            <!-- 排名将在这里动态显示 -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6">
+                    <button id="proceed-to-stage3-btn" class="bg-primary text-white px-6 py-3 rounded-lg flex items-center justify-center space-x-2 btn-hover w-full md:w-auto">
+                        <i class="fa fa-arrow-right"></i>
+                        <span>进入第三阶段：排名赛</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第三阶段：最终排名赛管理系统 -->
+        <div id="stage3-content" class="stage-content hidden">
+            <div class="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-6">
+                <h2 class="text-xl font-bold text-dark mb-4 flex items-center">
+                    <i class="fa fa-medal text-primary mr-2"></i>
+                    最终排名赛管理
+                </h2>
+                
+                <!-- 交叉对阵显示 -->
+                <div id="final-matches-container" class="space-y-6">
+                    <!-- 交叉对阵将在这里动态显示 -->
+                </div>
+                
+                <!-- 生成交叉对阵 -->
+                <div class="mt-6">
+                    <button id="generate-final-matches-btn" class="bg-success text-white px-4 py-2 rounded-lg flex items-center space-x-2 btn-hover">
+                        <i class="fa fa-random"></i>
+                        <span>生成交叉对阵</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 最终排名表 -->
+            <div id="final-rankings-container" class="bg-white rounded-xl shadow-lg p-4 md:p-6 hidden">
+                <h2 class="text-xl font-bold text-dark mb-4 flex items-center">
+                    <i class="fa fa-trophy text-primary mr-2"></i>
+                    最终比赛排名
+                </h2>
+                
+                <div id="final-rankings" class="final-rankings-table border border-gray-200 rounded-lg overflow-hidden">
+                    <!-- 最终排名将在这里动态显示 -->
+                </div>
+                
+                <!-- 导出结果按钮 -->
+                <div class="mt-6">
+                    <button id="export-results-btn" class="bg-secondary text-white px-4 py-2 rounded-lg flex items-center space-x-2 btn-hover">
+                        <i class="fa fa-download"></i>
+                        <span>导出比赛结果</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="bg-dark text-white py-4 mt-8">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2024 羽毛球双打比赛管理工具 - 专注于简化比赛管理流程</p>
+        </div>
+    </footer>
+
+    <!-- 添加/编辑成员的模态框 -->
+    <div id="member-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-xl p-6 max-w-md w-full mx-4 animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-dark" id="modal-title">添加成员</h3>
+                <button id="close-modal-btn" class="text-gray-500 hover:text-gray-700 text-xl">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="member-form">
+                <input type="hidden" id="member-id">
+                <input type="hidden" id="member-group">
+                <input type="hidden" id="member-zone">
+                
+                <div class="mb-4">
+                    <label for="member-name" class="block text-sm font-medium text-gray-700 mb-1">成员姓名</label>
+                    <input type="text" id="member-name" name="member-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" placeholder="请输入成员姓名" required>
+                </div>
+                
+                <div class="flex gap-2">
+                    <button type="button" id="cancel-modal-btn" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">取消</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 比赛结果录入的模态框 -->
+    <div id="match-result-modal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center hidden">
+        <div class="bg-white rounded-xl shadow-xl p-6 max-w-md w-full mx-4 animate-fade-in">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-dark">录入比赛结果</h3>
+                <button id="close-result-modal-btn" class="text-gray-500 hover:text-gray-700 text-xl">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="match-result-form">
+                <input type="hidden" id="match-id">
+                <input type="hidden" id="match-team">
+                <input type="hidden" id="match-stage">
+                
+                <div class="mb-4">
+                    <p class="text-sm font-medium text-gray-700 mb-1" id="match-teams-text">A1和B6 VS A2和B7</p>
+                </div>
+                
+                <div class="space-y-3">
+                    <div class="flex items-center gap-2">
+                        <input type="radio" id="win-team1" name="winner" value="team1" class="w-4 h-4 text-primary" required>
+                        <label for="win-team1" class="text-sm font-medium text-gray-700" id="team1-name">A1和B6</label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="radio" id="win-team2" name="winner" value="team2" class="w-4 h-4 text-primary" required>
+                        <label for="win-team2" class="text-sm font-medium text-gray-700" id="team2-name">A2和B7</label>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <label for="game-score" class="block text-sm font-medium text-gray-700 mb-1">小比分 (例如: 21:19)</label>
+                    <input type="text" id="game-score" name="game-score" class="w-full px-4 py-2 border border-gray-300 rounded-lg input-focus" placeholder="请输入小比分" required>
+                </div>
+                
+                <div class="flex gap-2 mt-4">
+                    <button type="button" id="cancel-result-modal-btn" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50">取消</button>
+                    <button type="submit" class="flex-1 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 通知消息 -->
+    <div id="notification" class="fixed bottom-4 right-4 bg-dark text-white px-4 py-3 rounded-lg shadow-lg transform transition-all duration-300 translate-y-20 opacity-0 z-50 max-w-xs">
+        <div class="flex items-start space-x-3">
+            <i id="notification-icon" class="fa fa-info-circle mt-1"></i>
+            <div>
+                <p id="notification-message" class="text-sm"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="script.js"></script>
+</body>
+</html>
